@@ -1,0 +1,10 @@
+{
+  "name": "agente-confirmacao-whatsapp",
+  "version": "1.0.0",
+  "description": "Bot de confirmação de agendamento via WhatsApp",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {}
+}
