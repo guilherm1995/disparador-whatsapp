@@ -1,6 +1,0 @@
-pandas
-customtkinter
-Pillow
-gspread
-google-auth
-google-auth-oauthlib

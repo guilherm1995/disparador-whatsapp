@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8" />
+<title>GUI Sender</title>
+<link rel="stylesheet" href="dashboard.css" />
+</head>
+<body>
+<header>
+  <span class="dots"><i></i><i></i><i></i></span>
+  <h1>guisender@disparador<span class="cursor-fixo">:~$</span></h1>
+  <span id="badge-status" class="badge">parado</span>
+</header>
+
+<main>
+  <section class="card">
+    <div class="linha-status">
+      <span class="rotulo-inline">OFS</span>
+      <span id="ofs-status" class="hint">carregando…</span>
+    </div>
+    <div class="linha-status">
+      <span class="rotulo-inline">Sheets</span>
+      <span id="google-status" class="hint">verificando…</span>
+      <button id="btn-conectar-google" class="primario pequeno">Conectar</button>
+      <button id="btn-desconectar-google" class="perigo pequeno" hidden>Desconectar</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>1. Filtros</h2>
+
+    <div class="filtros-grid">
+      <div class="grupo">
+        <span class="rotulo">Data</span>
+        <label><input type="checkbox" id="f-hoje" checked /> Hoje</label>
+        <label><input type="checkbox" id="f-amanha" /> Amanhã</label>
+      </div>
+
+      <div class="grupo">
+        <span class="rotulo">Turno</span>
+        <select id="f-turno">
+          <option value="AMBAS">Manhã e tarde</option>
+          <option value="MANHÃ">Só manhã</option>
+          <option value="TARDE">Só tarde</option>
+        </select>
+      </div>
+
+      <div class="grupo">
+        <span class="rotulo">Região <em>(nenhuma = todas)</em></span>
+        <label><input type="checkbox" class="f-regiao" value="CGT" /> Litoral SP</label>
+        <label><input type="checkbox" class="f-regiao" value="RIO" /> Sul RJ</label>
+      </div>
+
+      <div class="grupo">
+        <span class="rotulo">Tipo <em>(nenhum = todos)</em></span>
+        <label><input type="checkbox" class="f-tipo" value="ATIVAÇÃO" /> Ativação</label>
+        <label><input type="checkbox" class="f-tipo" value="MUDANÇA DE ENDEREÇO" /> Mud. endereço</label>
+        <label><input type="checkbox" class="f-tipo" value="REPARO" /> Reparo</label>
+        <label><input type="checkbox" class="f-tipo" value="UPGRADE/DOWNGRADE" /> Upgrade/downgrade</label>
+        <label><input type="checkbox" class="f-tipo" value="MUDANÇA DE CÔMODO" /> Mud. cômodo</label>
+      </div>
+    </div>
+
+    <button id="btn-buscar" class="primario largo">Buscar pendentes</button>
+
+    <div class="caixa-pergunta" id="caixa-repetidos" hidden>
+      <span id="texto-repetidos"></span>
+      <div class="linha-botoes">
+        <button id="btn-repetidos-sim" class="primario pequeno">Sim, enviar de novo</button>
+        <button id="btn-repetidos-nao" class="perigo pequeno">Não, pular</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" id="card-quantidade" hidden>
+    <h2>2. Quantidade e ritmo</h2>
+    <div id="total-encontrado" class="hint"></div>
+
+    <label class="rotulo" for="slider-quantidade">Quantidade a disparar agora: <b id="valor-quantidade">0</b></label>
+    <input type="range" id="slider-quantidade" min="0" max="0" value="0" />
+
+    <div class="linha-2col">
+      <label>Intervalo mín (min)
+        <input type="number" id="intervalo-min" min="0" />
+      </label>
+      <label>Intervalo máx (min)
+        <input type="number" id="intervalo-max" min="0" />
+      </label>
+      <label>Espera inicial (min)
+        <input type="number" id="espera-inicial" min="0" />
+      </label>
+    </div>
+
+    <div id="tempo-estimado" class="hint"></div>
+
+    <button id="btn-gerar" class="primario largo">Gerar fila</button>
+  </section>
+
+  <section class="card">
+    <h2>3. Envio</h2>
+    <div class="linha-botoes">
+      <button id="btn-iniciar" class="primario">Iniciar envio</button>
+      <button id="btn-parar" class="perigo">Parar</button>
+    </div>
+    <div id="progresso" class="hint"></div>
+  </section>
+
+  <section class="card card-fila">
+    <h2>4. Fila</h2>
+    <div class="tabela-wrap">
+      <table id="tabela-fila">
+        <thead>
+          <tr><th>Nome</th><th>Número</th><th>Data</th><th>Turno</th><th>Status</th><th>Tent.</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script src="dashboard.js"></script>
+</body>
+</html>

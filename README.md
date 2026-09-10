@@ -1,65 +1,78 @@
-# Disparador de Confirmação — WhatsApp com resposta estruturada
+# Disparador de Confirmação — extensão de WhatsApp Web
 
-> Confirma agendamentos com clientes por WhatsApp, interpreta a resposta e devolve o resultado estruturado para a planilha da operação.
+> Extensão de navegador (Manifest V3) que confirma agendamentos pelo WhatsApp Web e cruza as respostas com a planilha da operação — sem servidor, sem API paga e sem número de bot.
 
 ![status](https://img.shields.io/badge/status-portfolio-blue)
 ![licença](https://img.shields.io/badge/licen%C3%A7a-MIT-green)
 
 ## O que faz
 
-A agenda do dia chega em CSV. O disparador manda a mensagem de confirmação para
-cada cliente, escuta a resposta por webhook, classifica em **SIM / REAGENDAR /
-CANCELAR**, e grava o resultado de volta na planilha. Quando o cliente confirma,
-ele ainda pede o pin de localização — o que reduz o "endereço não localizado"
-que aparece do outro lado, no monitor de campo.
+A agenda do dia é coletada sozinha quando o operador abre o sistema de campo
+numa aba — a extensão lê a exportação CSV ali mesmo. Ela filtra os pendentes
+(data, turno, região, tipo de serviço), cruza com a planilha de respostas do
+formulário para tirar quem já confirmou ou cancelou, e dispara a mensagem de
+confirmação pelo WhatsApp Web, um contato por vez, com intervalo aleatório entre
+eles. Usa a sessão do WhatsApp Web que o operador já tem aberta.
 
 ## Como está organizado
 
 ```
-bot/
-  index.js            orquestra a campanha: lê a agenda, dispara, acompanha
-  openwaClient.js     cliente HTTP da API de WhatsApp
-  webhookServer.js    recebe as respostas, valida assinatura
-painel/
-  painel_operacional.py   painel desktop (CustomTkinter) para operar a campanha
-  painel_config.json      gabarito de configuração
+extensao/
+  manifest.json          MV3: service worker + content scripts, permissão identity
+  background/
+    index.js             a fila: alarms, watchdog de envio, mensageria interna
+    ofs.js               parse do CSV e o filtro de pendentes
+    sheets.js            leitura (só GET) da planilha via chrome.identity
+    defaults.js          os 20 templates de mensagem e a montagem
+    storage.js           estado em chrome.storage.local (fila, config, enviados hoje)
+  content/
+    content.js/inject.js clicam "Enviar" no WhatsApp Web depois que a página carrega
+    provedor.js          coletor do CSV na aba do sistema de campo
+  dashboard/             popup: filtros, quantidade, iniciar/parar, fila
+  OAUTH_SETUP.md         como registrar o cliente OAuth do Google, uma vez
 ```
 
 ## Decisões que valem comentário
 
-**Webhook, não polling.** A resposta chega por webhook assinado. O servidor
-valida a assinatura antes de processar — endpoint aberto que aceita qualquer
-POST vira porta de entrada.
+**Sem servidor e sem API paga.** A versão anterior era um sidecar Node com uma
+API de WhatsApp e um webhook assinado, mais um painel desktop. Tudo isso virou
+uma extensão que age na página que o operador já usa. Menos peça para manter de
+pé, e nada de número de bot para o WhatsApp bloquear.
 
-**Intervalo aleatório entre disparos.** Os campos `delay_min` e `delay_max`
-espaçam os envios com jitter. Disparo em rajada num número de WhatsApp é a forma
-mais rápida de perder o número.
+**OAuth do próprio operador, não conta de serviço.** A planilha é lida com
+`chrome.identity.getAuthToken`, escopo `spreadsheets.readonly`, login do
+operador. Nenhuma credencial no código — diferente do painel antigo, que
+carregava um JSON de conta de serviço, o que não pode viver numa extensão.
 
-**Interpretar resposta humana.** Cliente não responde "SIM" — responde "pode
-vir", "ok", "confirmado", "sim!!". A classificação normaliza acento, caixa e
-pontuação antes de casar, e cai para revisão manual quando não tem confiança,
-em vez de chutar.
+**ID da extensão fixado.** O `manifest.json` traz um campo `key` que trava o ID
+em qualquer máquina. Sem ele, o ID sai do caminho da pasta e muda a cada
+computador — e aí não casa com o *Item ID* registrado no cliente OAuth do Google
+Cloud, que responde `bad client id`. Ver `extensao/OAUTH_SETUP.md`.
 
-**Tutorial de localização.** Quando o cliente não sabe mandar o pin, o bot manda
-o passo a passo em vez de desistir. Parece detalhe — foi o que fez a taxa de
-resposta com localização subir.
+**Template por posição, não por sorteio.** `atribuirTemplates` embaralha os 20
+textos uma vez por fila e distribui pela posição (`i % 20`): dois contatos
+seguidos nunca recebem o mesmo texto, e a ordem muda a cada dia. `Math.random()`
+solto repetiria por acaso, inclusive em vizinhos.
+
+**Substituição na hora do envio.** `{SAUDACAO}` e `{DATA}` dependem do horário
+real do disparo, que pode não ser quando a fila foi gerada — então o contato
+guarda o template com os placeholders e a troca acontece no envio.
+
+**Watchdog de envio.** Se o content script não confirmar um envio (seletor
+mudou, página travou), um alarme de 45s destrava a fila em vez de deixá-la parada.
+
+**"Já enviados hoje".** O `chrome.storage.local` guarda, por Ordem de Serviço,
+quem recebeu mensagem no dia. Gerar a fila de novo mais tarde não reinclui essas
+pessoas, a não ser que o operador confirme.
 
 ## Rodando
 
-```bash
-cd bot && npm install
-cp .env.example .env       # preencha antes de rodar
-node index.js
-```
-
-Painel desktop:
-
-```bash
-cd painel && pip install -r requirements.txt
-python painel_operacional.py
-```
-
-Depende de uma instância da API de WhatsApp acessível em `OPENWA_BASE_URL`.
+1. `chrome://extensions` → Modo do desenvolvedor → **Carregar sem compactação** →
+   pasta `extensao/`.
+2. Registrar o cliente OAuth uma vez — passo a passo em
+   [`extensao/OAUTH_SETUP.md`](extensao/OAUTH_SETUP.md).
+3. Abrir o WhatsApp Web e o sistema de campo em abas. No popup: **conectar** o
+   Google, **buscar pendentes**, escolher a quantidade, **iniciar envio**.
 
 ## Aviso
 

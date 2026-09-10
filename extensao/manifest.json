@@ -1,0 +1,56 @@
+{
+  "manifest_version": 3,
+  "name": "GUI Sender - Confirmação de Agendamento",
+  "version": "0.1.0",
+  "description": "Envia e confirma agendamentos direto pelo WhatsApp Web, sem precisar de servidor separado.",
+  "key": "CHAVE_PUBLICA_BASE64_DA_EXTENSAO",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "background": {
+    "service_worker": "background/index.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": ["*://web.whatsapp.com/*"],
+      "js": ["content/content.js"],
+      "run_at": "document_start"
+    },
+    {
+      "matches": ["https://campo.provedor.example/*"],
+      "js": ["content/provedor.js"]
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["content/inject.js"],
+      "matches": ["*://web.whatsapp.com/*"]
+    }
+  ],
+  "action": {
+    "default_title": "GUI Sender",
+    "default_popup": "dashboard/index.html"
+  },
+  "permissions": [
+    "storage",
+    "unlimitedStorage",
+    "notifications",
+    "alarms",
+    "tabs",
+    "scripting",
+    "downloads",
+    "identity"
+  ],
+  "host_permissions": [
+    "https://web.whatsapp.com/*",
+    "https://campo.provedor.example/*",
+    "https://sheets.googleapis.com/*"
+  ],
+  "oauth2": {
+    "client_id": "SEU_CLIENT_ID_OAUTH.apps.googleusercontent.com",
+    "scopes": ["https://www.googleapis.com/auth/spreadsheets.readonly"]
+  }
+}
